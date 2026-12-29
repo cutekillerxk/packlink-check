@@ -1,6 +1,6 @@
 # packlink-check
 
-[English](README.md) · [下载](https://github.com/cutekillerxk/packlink-check/releases/latest) · [pnpm 复现实验](docs/pnpm.md) · [命令与 JSON 字段](docs/reference.md)
+[打开四个示例报告](https://cutekillerxk.github.io/packlink-check/?lang=zh) · [English](README.md) · [下载](https://github.com/cutekillerxk/packlink-check/releases/latest) · [pnpm 复现实验](docs/pnpm.md) · [命令与 JSON 字段](docs/reference.md)
 
 **构建机上能跑，拷到容器里就找不到模块？** 在上传、打包或执行 Docker `COPY` 前，检查部署目录、TAR 或 ZIP 内的符号链接搬走后是否仍然有效。
 
@@ -40,7 +40,7 @@ python packlink-check.pyz deploy --require server.js
 
 ```yaml
 - name: 检查即将交付的目录
-  uses: cutekillerxk/packlink-check@v0.1.0
+  uses: cutekillerxk/packlink-check@v0.2.0
   with:
     artifact: .next/standalone
     require: |
@@ -49,17 +49,27 @@ python packlink-check.pyz deploy --require server.js
 
 Action 无需 API 令牌或仓库写权限。检测到问题或无法完成检查时，该步骤会失败。可用 `root` 指定归档内的部署子目录，用 `expect-links-from` 对照打包前的目录。[输入、输出与用例](docs/reference.md#github-actions)。
 
+工作流摘要会列出检查数量和修复建议。若显示 **No paths checked**，说明产物中没有链接，也没有指定待检查的路径。用 `require` 明确指定入口文件，这样即使打包器移除了所有链接，也能查出入口缺失。
+
 ## 常用命令
 
 | 场景 | 下载单文件程序后执行 |
 | --- | --- |
 | 检查 Next.js 独立部署产物 | `python packlink-check.pyz .next/standalone --require server.js` |
 | 只交付 TAR 里的 `package/` 子目录 | `python packlink-check.pyz build.tgz --root package --require dist/index.js` |
-| 发现压缩时遗漏的链接 | `python packlink-check.pyz deploy.zip --expect-links-from ./staging` |
+| 对照打包前的目录检查 ZIP | `python packlink-check.pyz deploy.zip --expect-links-from ./staging --require server.js --require node_modules/@demo/lib/index.js` |
+| 只解压 TAR 里的 `app/` 子目录 | `python packlink-check.pyz bundle.tar --root app --extract-root-only` |
+| 检查带解释器声明的 Python 可执行压缩包 | `python packlink-check.pyz executable.pyz --require __main__.py` |
 | 检查入口和必需目录 | `python packlink-check.pyz deploy --require bin/tool --require assets/` |
 | 输出 JSON 报告 | `python packlink-check.pyz deploy --json --limit 100` |
 
 退出码 **0** 表示所有已检查路径均可解析，**1** 表示有问题，**2** 表示无法完成检查。没有链接或必需路径时，没有可验证的目标。建议用 `--require` 指明关键文件。
+
+### 两种容易漏掉的打包问题
+
+**目录链接可能变成同名空目录。** 用 Python 的 `shutil.make_archive` 生成 ZIP 时，可能留下 `node_modules/@demo/lib/` 这个目录名，却没有通过链接访问到的文件。`--expect-links-from` 只检查路径是否可达，因此仍会通过。除了服务入口，还要用 `--require` 指定依赖包内的关键文件。[用 pnpm 复现这个问题](docs/pnpm.md#empty-package-in-a-zip)。
+
+**完整解包后选择目录和只解压该目录，结果可能不同。** 默认的 `--root app` 假设先完整解包。如果只提取 `app/`，请加上 `--extract-root-only`，或在 Action 中设置 `extract-root-only: 'true'`。若 TAR 内的硬链接需要先解压 `cache/` 下的文件，此时会报告 `hardlink-outside` 并返回退出码 1。该选项不改变普通目录和 ZIP 的检查结果。
 
 ## 如何修复
 
@@ -89,14 +99,22 @@ pnpm 项目应检查对应版本的 [deploy 命令](https://pnpm.io/cli/deploy) 
 
 请检查内容稳定、来源可信的构建产物。工具有[格式与资源限制](docs/reference.md#formats-and-limits)，不能作为不可信归档的安全沙箱。分享日志前请检查路径中是否含有敏感信息。
 
+## 找出多条路径的共同断点
+
+[示例报告](https://cutekillerxk.github.io/packlink-check/?lang=zh)中，5 条路径里有 4 条停在了同一个缺失目录 `vendor/shared`。另一条指向 `vendor/logger`，实际包中是大写的 `vendor/Logger`。选中受影响的路径，就能逐步查看链接指向。
+
+执行 `python packlink-check.pyz deploy --require server.js --json > report.json`，然后用浏览器打开查看器，选择这份 JSON。单份报告最大 8 MiB，仅在本地读取。也可下载[离线 HTML](https://github.com/cutekillerxk/packlink-check/releases/latest/download/packlink-check.html)断网使用。若报告省略了部分条目，可增加 `--limit` 后重新生成。归组依据是错误代码和出错位置，修复后应再跑一次检查。
+
 ## 本地开发
 
 ```sh
 python -m unittest discover -v
-python scripts/build.py
+python -m scripts.release
 python dist/packlink-check.pyz dist/packlink-check.pyz --require __main__.py
 ```
 
 克隆后可直接用 `python -m packlink_check` 执行。运行 `python -m pip install .` 可安装 `packlink-check` 命令。构建脚本会生成含许可证的单文件程序和校验文件。
+
+运行 `python -m scripts.release` 还会生成离线查看器。使用和构建工具都只需 Python。若要执行浏览器测试，安装 Node.js 和 Chrome，构建后运行 `npm ci --prefix viewer --ignore-scripts` 和 `npm test --prefix viewer`。
 
 项目使用 Codex 辅助需求调研、实现、测试与文档编写。检查程序运行时不调用任何 AI 服务。[MIT 许可证](LICENSE)。

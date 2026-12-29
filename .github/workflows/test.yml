@@ -36,7 +36,7 @@ jobs:
         run: python -m unittest discover -v
       - name: Build the zipapp and check itself
         run: |
-          python scripts/build.py
+          python -m scripts.release
           python dist/packlink-check.pyz dist/packlink-check.pyz --require __main__.py
       - name: Build and exercise three tarballs
         run: python examples/demo.py --out sample-archives

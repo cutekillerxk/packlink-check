@@ -1,6 +1,6 @@
 # packlink-check
 
-[简体中文](README.zh-CN.md) · [Download](https://github.com/cutekillerxk/packlink-check/releases/latest) · [Reproduce the pnpm test](docs/pnpm.md) · [CLI and JSON reference](docs/reference.md)
+[Try four example reports](https://cutekillerxk.github.io/packlink-check/) · [简体中文](README.zh-CN.md) · [Download](https://github.com/cutekillerxk/packlink-check/releases/latest) · [Reproduce the pnpm test](docs/pnpm.md) · [CLI and JSON reference](docs/reference.md)
 
 **Will this package still work when the checkout disappears?** Check a deployment directory, tarball or ZIP for broken links before the Docker copy, artifact upload or release.
 
@@ -40,7 +40,7 @@ After building your app, run this step on a runner with Bash and Python 3.10+ av
 
 ```yaml
 - name: Check the exact directory we ship
-  uses: cutekillerxk/packlink-check@v0.1.0
+  uses: cutekillerxk/packlink-check@v0.2.0
   with:
     artifact: .next/standalone
     require: |
@@ -49,17 +49,35 @@ After building your app, run this step on a runner with Bash and Python 3.10+ av
 
 The action needs no API token or write access. It fails the step on findings and input errors. Set `root` for an archive prefix or `expect-links-from` to compare with a staging tree. [Inputs, outputs and examples](docs/reference.md#github-actions).
 
+The workflow summary lists counts and fixes. **No paths checked** means the checker found no links and you gave it no entry points. Use `require` to catch a missing file even when the packager removed every link.
+
+### Trace several failures to one missing directory
+
+In the [interactive example](https://cutekillerxk.github.io/packlink-check/?case=shared), five paths fail. Four stop at `vendor/shared`. The fifth needs `vendor/Logger` with a capital L. Select a path to follow its chain.
+
+[![The viewer groups five failing paths by two stopping points](docs/viewer.png)](https://cutekillerxk.github.io/packlink-check/)
+
+Run `python packlink-check.pyz deploy --require server.js --json > report.json` and open the report in the viewer. It reads the JSON locally, up to 8 MiB. The [offline HTML](https://github.com/cutekillerxk/packlink-check/releases/latest/download/packlink-check.html) works without a server. If the CLI omits findings, increase `--limit` to include more paths. Grouping uses the reported error code and stopping path. The viewer cannot see other failures behind a broken link.
+
 ## Common checks
 
 | Goal | Command after downloading the zipapp |
 | --- | --- |
 | Check a standalone Next.js build | `python packlink-check.pyz .next/standalone --require server.js` |
 | Inspect the `package/` subtree in a tarball | `python packlink-check.pyz build.tgz --root package --require dist/index.js` |
-| Find links dropped by an archiver | `python packlink-check.pyz deploy.zip --expect-links-from ./staging` |
+| Check a ZIP against staging | `python packlink-check.pyz deploy.zip --expect-links-from ./staging --require server.js --require node_modules/@demo/lib/index.js` |
+| Extract only the `app/` subtree of a tarball | `python packlink-check.pyz bundle.tar --root app --extract-root-only` |
+| Check an executable Python zipapp | `python packlink-check.pyz executable.pyz --require __main__.py` |
 | Check an executable path and a directory | `python packlink-check.pyz deploy --require bin/tool --require assets/` |
 | Get a machine-readable report | `python packlink-check.pyz deploy --json --limit 100` |
 
 Exit **0** means all checked paths resolved, **1** means a path failed and **2** means the scan could not complete. A scan with no links or required paths has nothing to verify. Use `--require` for important files.
+
+### Two packaging traps
+
+**A directory link can turn into an empty folder.** Python's `shutil.make_archive` can preserve the name `node_modules/@demo/lib/` in a ZIP while dropping the files reached through the link. `--expect-links-from` checks names, so that path still passes. Require a known file *inside* the package as well as the server entry point. [Reproduce this with pnpm](docs/pnpm.md#empty-package-in-a-zip).
+
+**Selecting a directory after unpacking differs from extracting it alone.** By default `--root app` assumes the complete tar was unpacked first. If your extractor selects only `app/`, add `--extract-root-only` or set `extract-root-only: 'true'` in the action. A tar hard link that needs an earlier `cache/` member then fails with `hardlink-outside` and exit 1. The option has no effect on directories or ZIPs.
 
 ## Fix the package
 
@@ -93,10 +111,12 @@ Use a stable, trusted build output. The checker has [input limits and format res
 
 ```sh
 python -m unittest discover -v
-python scripts/build.py
+python -m scripts.release
 python dist/packlink-check.pyz dist/packlink-check.pyz --require __main__.py
 ```
 
 From a checkout, `python -m packlink_check` runs the CLI directly. `python -m pip install .` installs the `packlink-check` command. The zipapp build includes the license and produces a checksum file.
+
+`python -m scripts.release` also produces the standalone viewer. The CLI and both builds need only Python. To run the optional browser tests with Node.js and Chrome, use `npm ci --prefix viewer --ignore-scripts` and `npm test --prefix viewer` after the build.
 
 Codex assisted with issue research, implementation, tests and documentation. The shipped checker makes no AI calls. [MIT license](LICENSE).

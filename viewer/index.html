@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@SCRIPT_HASH@@'; style-src 'sha256-@@STYLE_HASH@@'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f7f8fa">
+  <title>Packlink Check · Deployment link report</title>
+  <meta name="description" content="Group broken deployment paths by where resolution stops. Try four package examples or inspect a packlink-check JSON report locally.">
+  <link rel="canonical" href="https://cutekillerxk.github.io/packlink-check/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23234ccb' rx='10'/%3E%3Cpath d='M20 6 33 13v14L20 34 7 27V13zM7 13l13 7 13-7M20 20v14' fill='none' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E">
+  <meta property="og:title" content="Five broken deployment paths. Two places to look.">
+  <meta property="og:description" content="Follow a chain of package symlinks to the missing directory. Try four examples or open your Packlink report offline.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/cutekillerxk/packlink-check/main/docs/viewer.png">
+  <style>@@STYLE@@</style>
+</head>
+<body>
+  <header><nav class="wrap">
+    <a href="#" id="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="currentColor" rx="10"/><path d="M20 6 33 13v14L20 34 7 27V13zM7 13l13 7 13-7M20 20v14" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round"/></svg>Packlink Check</a>
+    <button id="language" lang="zh-CN">中文</button>
+    <a href="https://github.com/cutekillerxk/packlink-check">GitHub ↗</a>
+  </nav></header>
+  <main class="wrap">
+    <div id="heading">
+      <div>
+        <h1 data-zh="部署路径检查报告">Deployment link report</h1>
+        <p data-zh="把解析失败的路径按断点归组，查出哪些链接指向同一处缺失的文件。">Group failures by the step where each path stopped resolving.</p>
+      </div>
+      <button class="primary" id="choose">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V2m-4 4 4-4 4 4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg>
+        <span data-zh="打开 JSON 报告">Open JSON report</span>
+      </button>
+      <input hidden type="file" id="file" accept=".json,application/json">
+    </div>
+    <div id="examples" role="group" aria-label="Examples">
+      <span data-zh="示例">Examples</span>
+      <button data-case="shared" data-zh="共同依赖">Shared dependency</button>
+      <button data-case="outside" data-zh="指向外部">Outside root</button>
+      <button data-case="omitted" data-zh="遗漏链接">Dropped link</button>
+      <button data-case="portable" data-zh="已修复">Fixed package</button>
+      <button data-case="local" hidden data-zh="本地报告">Local report</button>
+    </div>
+    <div id="error" role="alert" hidden></div>
+    <section id="summary" aria-live="polite"></section>
+    <p id="notice" hidden></p>
+    <div class="panes" id="panes">
+      <section class="panel" id="index">
+        <div class="bar"><h2 data-zh="路径断点">Stopping points</h2><span id="total"></span></div>
+        <div class="filter"><input type="search" id="filter" autocomplete="off" spellcheck="false"></div>
+        <div id="list"></div>
+        <button id="more" hidden data-zh="加载更多">Show more</button>
+      </section>
+      <section class="panel" id="inspector">
+        <div class="bar"><h2 data-zh="路径解析过程">Path resolution</h2><span id="group-type"></span></div>
+        <div id="detail"></div>
+      </section>
+    </div>
+    <section class="panel" id="usage">
+      <div class="bar">
+        <h2 data-zh="如何生成报告">Create a report</h2>
+        <a href="https://github.com/cutekillerxk/packlink-check/releases/latest/download/packlink-check.pyz" data-zh="下载命令行工具 ↓">Get the CLI ↓</a>
+      </div>
+      <p data-zh="用 Python 3.10 及以上版本检查待交付的目录或归档，再打开生成的 JSON。文件仅在当前页面处理，最大 8 MiB。">Run with Python 3.10+ on your directory or archive. Open the JSON here. Files up to 8 MiB stay in this tab.</p>
+      <pre tabindex="0">python packlink-check.pyz deploy --require server.js --json &gt; report.json</pre>
+      <p data-zh="默认保留前 20 项问题。需要更完整的分组时可加 --limit 500。分享前请检查路径是否包含隐私信息。">The CLI retains 20 findings by default. Add --limit 500 for more detail. Review private paths before sharing.</p>
+    </section>
+    <footer>
+      <span id="version"></span>
+      <a href="https://github.com/cutekillerxk/packlink-check/blob/main/docs/pnpm.md" data-zh="pnpm 搬迁实验 ↗">pnpm experiment ↗</a>
+      <a href="https://github.com/cutekillerxk/packlink-check/blob/main/docs/reference.md" data-zh="格式和限制 ↗">Format and limits ↗</a>
+      <a id="offline" href="./index.html" download="packlink-check.html" data-zh="保存离线版 ↓">Save offline copy ↓</a>
+    </footer>
+  </main>
+  <script>@@SCRIPT@@</script>
+  <!--
+@@LICENSE@@
+  -->
+</body>
+</html>
