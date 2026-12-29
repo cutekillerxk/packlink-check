@@ -18,6 +18,8 @@ from .model import DIRECTORY, FILE, MAX_PATH, InputError, Node, Tree, link, rela
 MIB = 1024 * 1024
 MAX_ZIP_READ = 64 * MIB
 MAX_TAR_READ = MIB
+MAX_SHEBANG = 4096
+ZIP_SIGNATURES = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x06\x06")
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +93,21 @@ class _ZipSource:
         if size > MAX_ZIP_READ:
             raise InputError("ZIP central directory or metadata read exceeds 64 MiB")
         return self.source.read(size)
+
+
+def _looks_like_zip(source: BinaryIO, magic: bytes) -> bool:
+    """Accept a ZIP at byte zero or immediately after one bounded interpreter line."""
+    if magic.startswith(ZIP_SIGNATURES):
+        return True
+    if not magic.startswith(b"#!"):
+        return False
+    try:
+        line = source.readline(MAX_SHEBANG)
+        return line.endswith(b"\n") and b"\0" not in line and source.read(4) in ZIP_SIGNATURES
+    finally:
+        # Zipfile handles offsets relative to the original file. A tar member
+        # name can also begin with '#!', so preserve the fallback reader's origin.
+        source.seek(0)
 
 
 def _zip(source: BinaryIO, tree: Tree) -> None:
@@ -182,7 +199,24 @@ class _StrictInfo(tarfile.TarInfo):
             raise InputError(f"invalid tar header: {exc}") from exc
 
 
-def _tar(source: BinaryIO, tree: Tree, limits: Limits) -> None:
+def _hard_link(tree: Tree, item: tarfile.TarInfo, prefix: str | None) -> Node:
+    """Resolve a tar hard link in archive order, before selecting the deploy tree."""
+    target = relative_name(item.linkname)
+    previous = tree.entries.get(target)
+    if previous is None or previous.kind not in ("file", "tar-hard-link"):
+        raise InputError(f"tar hard link needs a prior regular file: {item.name!r}")
+    if prefix is None:
+        # Full extraction creates the shared inode before the subtree moves.
+        return FILE
+    if not target.startswith(prefix):
+        # A selective extractor needs this exact earlier name, even when an
+        # equivalent file exists elsewhere in the selected subtree.
+        return Node("tar-hard-link", target)
+    # An earlier in-scope alias may itself depend on an unselected member.
+    return previous if previous.kind == "tar-hard-link" else Node("tar-hard-link")
+
+
+def _tar(source: BinaryIO, tree: Tree, limits: Limits, prefix: str | None) -> None:
     bounded = _TarSource(source, limits.tar_mib * MIB)
     with tarfile.open(fileobj=bounded, mode="r:", tarinfo=_StrictInfo) as archive:
         count = 0
@@ -197,12 +231,7 @@ def _tar(source: BinaryIO, tree: Tree, limits: Limits) -> None:
             if item.issym():
                 node = link(item.linkname)
             elif item.islnk():
-                # A hard link names a prior archive member, from the archive root.
-                # On extraction it is another regular file, not a relative symlink.
-                target = relative_name(item.linkname)
-                if tree.entries.get(target) is not FILE:
-                    raise InputError(f"tar hard link needs a prior regular file: {item.name!r}")
-                node = FILE
+                node = _hard_link(tree, item, prefix)
             elif item.isdir():
                 node = DIRECTORY
             elif item.isfile():
@@ -212,7 +241,7 @@ def _tar(source: BinaryIO, tree: Tree, limits: Limits) -> None:
             tree.add(item.name, node)
 
 
-def scan(path: Path, limits: Limits) -> Snapshot:
+def scan(path: Path, limits: Limits, *, extract_root: str | None = None) -> Snapshot:
     tree = Tree(limits.entries)
     mode = path.stat().st_mode
     if stat.S_ISDIR(mode):
@@ -224,7 +253,7 @@ def scan(path: Path, limits: Limits) -> Snapshot:
         source = stack.enter_context(path.open("rb"))
         magic = source.read(6)
         source.seek(0)
-        if magic.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x06\x06")):
+        if _looks_like_zip(source, magic):
             _zip(source, tree)
             return Snapshot(tree, "zip")
         if magic.startswith(b"\x1f\x8b"):
@@ -237,5 +266,9 @@ def scan(path: Path, limits: Limits) -> Snapshot:
             raise InputError("unsupported compression: use plain tar, gzip, bzip2 or ZIP")
         else:
             kind = "tar"
-        _tar(source, tree, limits)
+        prefix = None
+        if extract_root is not None:
+            base = relative_name(extract_root, allow_root=True)
+            prefix = base + "/" if base else ""
+        _tar(source, tree, limits, prefix)
         return Snapshot(tree, kind)

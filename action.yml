@@ -11,6 +11,9 @@ inputs:
   root:
     description: Subdirectory to deploy, relative to the artifact root
     default: '.'
+  extract-root-only:
+    description: Check tar hard links assuming only the selected root is extracted (true or false)
+    default: 'false'
   require:
     description: Additional required paths relative to the deploy root, one per line
     default: ''
@@ -35,6 +38,7 @@ runs:
       env:
         PACKLINK_ARTIFACT: ${{ inputs.artifact }}
         PACKLINK_ROOT: ${{ inputs.root }}
+        PACKLINK_EXTRACT_ROOT_ONLY: ${{ inputs.extract-root-only }}
         PACKLINK_REQUIRE: ${{ inputs.require }}
         PACKLINK_EXPECT: ${{ inputs.expect-links-from }}
       run: python -I -B -X utf8 "$GITHUB_ACTION_PATH/scripts/action.py"

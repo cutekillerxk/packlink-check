@@ -21,6 +21,7 @@ FIX = {
     "absolute": "Package the target and recreate the link relative to its containing directory.",
     "backslash": "Write relative archive links with '/' separators for POSIX deployments.",
     "outside": "Include the target inside the artifact, then relink to that internal copy.",
+    "hardlink-outside": "Unpack the full tar first or store this file inside the selected subtree.",
     "cycle": "Break the loop by pointing one link at a real file or directory.",
     "missing": "Include the missing path during packaging or correct the path that references it.",
     "case-mismatch": "Match the exact capitalization used by the packaged entry.",
@@ -49,6 +50,11 @@ def parser() -> argparse.ArgumentParser:
         "artifact", type=Path, help="directory, ZIP, tar, .tgz, .tar.gz or .tar.bz2"
     )
     result.add_argument("--root", default=".", metavar="DIR", help="deploy only this subtree")
+    result.add_argument(
+        "--extract-root-only",
+        action="store_true",
+        help="check tar hard links as if only the selected --root were extracted",
+    )
     result.add_argument(
         "--require",
         action="append",
@@ -95,11 +101,20 @@ def inspect_artifact(args: argparse.Namespace) -> dict[str, Any]:
     expected: set[str] = set()
     if args.expect_links_from is not None:
         expected = set(scan(args.expect_links_from, limits).tree.links())
-    snapshot = scan(args.artifact, limits)
+    snapshot = scan(
+        args.artifact,
+        limits,
+        extract_root=args.root if args.extract_root_only else None,
+    )
     tree = snapshot.tree.subtree(args.root)
     links = set(tree.links())
     checks = {"link": links, "required": required, "source-link": expected}
-    paths = sorted(links | required | expected)
+    hard_links: set[str] = set()
+    if args.extract_root_only and snapshot.kind.startswith("tar"):
+        hard_links = {name for name, node in tree.entries.items() if node.kind == "tar-hard-link"}
+    if hard_links:
+        checks["tar-hard-link"] = hard_links
+    paths = sorted(links | required | expected | hard_links)
     failures: Counter[str] = Counter()
     findings: list[dict[str, Any]] = []
     for name in paths:
@@ -118,6 +133,7 @@ def inspect_artifact(args: argparse.Namespace) -> dict[str, Any]:
         "input": snapshot.kind,
         "entries": len(tree.entries) - 1,
         "links": len(links),
+        **({"tar_hard_links": len(hard_links)} if hard_links else {}),
         "required": len(required),
         "source_links": len(expected),
         "checked": len(paths),
@@ -129,12 +145,16 @@ def inspect_artifact(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def render(report: dict[str, Any]) -> str:
+    def count(key: str, unit: str, plural: str | None = None) -> str:
+        n = report[key]
+        return f"{n} {unit if n == 1 else plural or unit + 's'}"
+
     status = "FAIL" if report["issues"] else "OK"
-    lines = [
-        f"{status}  {report['input']}  {report['entries']} entries, "
-        f"{report['links']} links, {report['checked']} paths checked, "
-        f"{report['issues']} issues"
-    ]
+    counts = [count("entries", "entry", "entries"), count("links", "symlink")]
+    if report.get("tar_hard_links"):
+        counts.append(count("tar_hard_links", "tar hard link"))
+    counts.extend([count("checked", "path") + " checked", count("issues", "issue")])
+    lines = [f"{status}  {report['input']}  " + ", ".join(counts)]
     tips: dict[str, str] = {}
     for item in report["findings"]:
         code = item["code"]
@@ -142,7 +162,9 @@ def render(report: dict[str, Any]) -> str:
         lines.append(f"\n[{code}] {item['path']!r} ({checks})")
         for step in item["chain"]:
             lines.append(f"  {step['path']!r} -> {step['target']!r}")
-        if item["at"] != item["path"] or not item["chain"]:
+        if code == "hardlink-outside":
+            lines.append(f"  needs archive member {item['at']!r} outside the selected root")
+        elif item["at"] != item["path"] or not item["chain"]:
             lines.append(f"  stopped at {item['at']!r}")
         if item["suggestion"]:
             lines.append(f"  packaged spelling: {item['suggestion']!r}")

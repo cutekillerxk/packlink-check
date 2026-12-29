@@ -46,6 +46,18 @@ python -m packlink_check lab-output/deployed.zip --root app --require server.js
 
 The first two checks intentionally exit 1. The last exits 0. Run the commands separately if your shell stops on a nonzero exit.
 
+## Empty package in a ZIP
+
+Keep the output of `python examples/pnpm_lab.py --out lab-output` and run these commands from the same checkout.
+
+```sh
+python -c "import shutil; shutil.make_archive('lab-output/stdlib', 'zip', root_dir='lab-output/deployed')"
+python -m packlink_check lab-output/stdlib.zip --expect-links-from lab-output/deployed --require server.js
+python -m packlink_check lab-output/stdlib.zip --expect-links-from lab-output/deployed --require server.js --require node_modules/@packlink-lab/lib/index.js
+```
+
+On Python 3.12 under WSL, the first check passes. The archive entry `node_modules/@packlink-lab/lib/` is a directory with no children. The original path still resolves, but an isolated Node process cannot load the package. The second check reports `missing` and exits 1. The checker cannot infer which file a runtime will load. Name that file explicitly or add a startup test.
+
 ## 中文复现指南
 
 请在支持原生符号链接的 Linux、macOS 或 WSL 环境下使用 Python 3.10+、Node、pnpm 10.33.2 和 `tar`。在仓库根目录运行 `python examples/pnpm_lab.py`。只使用本地工作区依赖，离线安装，并关闭安装脚本。加上 `--out lab-output` 可以保留实验目录，供上述命令检查。

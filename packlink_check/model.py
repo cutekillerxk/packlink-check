@@ -183,6 +183,10 @@ class _Walk:
                 return self.issue("case-mismatch" if spelling else "missing", name, spelling)
             if node is DIRECTORY:
                 self.folders.append(component)
+            elif node.kind == "tar-hard-link":
+                if node.target:
+                    return self.issue("hardlink-outside", node.target)
+                node = FILE
             elif node.kind == "link":
                 result = self.expand(name, node.target)
                 if isinstance(result, Finding):

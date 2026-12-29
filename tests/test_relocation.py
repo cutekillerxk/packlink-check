@@ -6,6 +6,7 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 from packlink_check.inputs import Limits, scan
@@ -90,6 +91,23 @@ class RelocationTests(unittest.TestCase):
                 status, data = report(artifact, "--require", entry.as_posix())
                 self.assertEqual(status, 0, data)
                 self.assertEqual(data["links"], 1)
+
+    def test_make_archive_can_replace_a_link_with_an_empty_directory(self):
+        shutil.copytree(self.package, self.stage / "vendor/lib")
+        package = "node_modules/@demo/lib"
+        entry = package + "/index.js"
+        self.make_link(package, "../../vendor/lib")
+        self.assertTrue((self.stage / entry).is_file())
+        archive = shutil.make_archive(str(self.workspace / "release"), "zip", root_dir=self.stage)
+        with zipfile.ZipFile(archive) as stored:
+            self.assertTrue(stored.getinfo(package + "/").is_dir())
+            self.assertNotIn(entry, stored.namelist())
+        checks = (archive, "--expect-links-from", self.stage, "--require", "server.js")
+        self.assertEqual(report(*checks)[0], 0)
+        status, data = report(*checks, "--require", entry)
+        self.assertEqual(status, 1, data)
+        self.assertEqual(data["by_code"], {"missing": 1})
+        self.assertEqual(data["findings"][0]["path"], entry)
 
     @unittest.skipUnless(os.name == "nt", "Windows junctions only")
     def test_junction_reports_absolute_without_traversing(self):
