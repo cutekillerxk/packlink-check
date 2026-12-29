@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "packlink-check"
+dynamic = ["version"]
+description = "Catch links that break after a deployment directory, tarball or ZIP moves."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{name = "cutekillerxk"}]
+dependencies = []
+keywords = ["symlink", "ci", "deployment", "pnpm", "nextjs", "zip", "tar"]
+
+[project.urls]
+Homepage = "https://github.com/cutekillerxk/packlink-check"
+Issues = "https://github.com/cutekillerxk/packlink-check/issues"
+
+[project.scripts]
+packlink-check = "packlink_check.cli:main"
+
+[tool.setuptools]
+packages = ["packlink_check"]
+
+[tool.setuptools.dynamic]
+version = {attr = "packlink_check.__version__"}
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
