@@ -1,0 +1,40 @@
+name: Packlink Check
+description: Find symlinks that break after copying a deployment directory, ZIP or tarball
+author: cutekillerxk
+branding:
+  icon: package
+  color: blue
+inputs:
+  artifact:
+    description: Deployment directory or archive path
+    required: true
+  root:
+    description: Subdirectory to deploy, relative to the artifact root
+    default: '.'
+  require:
+    description: Additional required paths relative to the deploy root, one per line
+    default: ''
+  expect-links-from:
+    description: Check that all link paths from this separate staging tree still resolve
+    default: ''
+outputs:
+  status:
+    description: Overall result (ok, issues or error)
+    value: ${{ steps.check.outputs.status }}
+  issues:
+    description: Number of failing paths for a completed inspection
+    value: ${{ steps.check.outputs.issues }}
+  links:
+    description: Number of symbolic links inside the selected root
+    value: ${{ steps.check.outputs.links }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        PACKLINK_ARTIFACT: ${{ inputs.artifact }}
+        PACKLINK_ROOT: ${{ inputs.root }}
+        PACKLINK_REQUIRE: ${{ inputs.require }}
+        PACKLINK_EXPECT: ${{ inputs.expect-links-from }}
+      run: python -I -B -X utf8 "$GITHUB_ACTION_PATH/scripts/action.py"

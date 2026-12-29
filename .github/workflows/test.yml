@@ -1,0 +1,49 @@
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portability:
+    timeout-minutes: 10
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: '3.10'
+          - os: ubuntu-latest
+            python: '3.15'
+          - os: windows-latest
+            python: '3.14'
+          - os: macos-latest
+            python: '3.14'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit and relocation tests
+        run: python -m unittest discover -v
+      - name: Build the zipapp and check itself
+        run: |
+          python scripts/build.py
+          python dist/packlink-check.pyz dist/packlink-check.pyz --require __main__.py
+      - name: Build and exercise three tarballs
+        run: python examples/demo.py --out sample-archives
+      - name: Use the action on a portable package
+        uses: ./
+        with:
+          artifact: sample-archives/portable.tgz
+          require: |
+            server.js
+            node_modules/@demo/lib/index.js
+          expect-links-from: sample-archives/outside.tgz

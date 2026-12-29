@@ -1,0 +1,42 @@
+name: Path check disagrees with my deployment
+description: Report a missed failure, false positive or unsupported artifact layout.
+title: "[path] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A tiny, sanitized tree is more useful than the deployment archive.
+        Remove usernames, customer names, private package names and secrets.
+  - type: input
+    id: version
+    attributes:
+      label: Checker and platform
+      placeholder: packlink-check 0.1.0, Python 3.14, Ubuntu, pnpm 10.33.2
+    validations:
+      required: true
+  - type: textarea
+    id: tree
+    attributes:
+      label: Smallest directory or archive tree that shows the problem
+      description: Include each link's literal target and which subtree you ship.
+      render: text
+      placeholder: |
+        deploy/server.js
+        deploy/node_modules/lib -> ../../packages/lib
+        packages/lib/index.js
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Command or action inputs, observed output and exit code
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen after moving or unpacking the artifact?
+      description: If you tested a clean deployment, include the copy or extraction tool and result.
+    validations:
+      required: true

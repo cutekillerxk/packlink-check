@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=65"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,10 +8,18 @@ dynamic = ["version"]
 description = "Catch links that break after a deployment directory, tarball or ZIP moves."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{name = "cutekillerxk"}]
 dependencies = []
 keywords = ["symlink", "ci", "deployment", "pnpm", "nextjs", "zip", "tar"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Software Development :: Build Tools",
+]
 
 [project.urls]
 Homepage = "https://github.com/cutekillerxk/packlink-check"

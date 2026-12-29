@@ -5,6 +5,9 @@ build/
 dist/
 .venv/
 .scratch/
+sample-archives/
+lab-output/
+samples/
 .coverage*
 htmlcov/
 .pytest_cache/
