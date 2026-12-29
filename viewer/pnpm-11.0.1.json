@@ -1,0 +1,81 @@
+{
+  "by_code": {
+    "absolute": 4
+  },
+  "checked": 4,
+  "entries": 778,
+  "findings": [
+    {
+      "at": "dist/node_modules/.bin/node-gyp",
+      "chain": [
+        {
+          "path": "dist/node_modules/.bin/node-gyp",
+          "target": "<absolute>"
+        }
+      ],
+      "checks": [
+        "link"
+      ],
+      "code": "absolute",
+      "fix": "Package the target and recreate the link relative to its containing directory.",
+      "path": "dist/node_modules/.bin/node-gyp",
+      "suggestion": null
+    },
+    {
+      "at": "dist/node_modules/.bin/node-which",
+      "chain": [
+        {
+          "path": "dist/node_modules/.bin/node-which",
+          "target": "<absolute>"
+        }
+      ],
+      "checks": [
+        "link"
+      ],
+      "code": "absolute",
+      "fix": "Package the target and recreate the link relative to its containing directory.",
+      "path": "dist/node_modules/.bin/node-which",
+      "suggestion": null
+    },
+    {
+      "at": "dist/node_modules/.bin/nopt",
+      "chain": [
+        {
+          "path": "dist/node_modules/.bin/nopt",
+          "target": "<absolute>"
+        }
+      ],
+      "checks": [
+        "link"
+      ],
+      "code": "absolute",
+      "fix": "Package the target and recreate the link relative to its containing directory.",
+      "path": "dist/node_modules/.bin/nopt",
+      "suggestion": null
+    },
+    {
+      "at": "dist/node_modules/.bin/semver",
+      "chain": [
+        {
+          "path": "dist/node_modules/.bin/semver",
+          "target": "<absolute>"
+        }
+      ],
+      "checks": [
+        "link"
+      ],
+      "code": "absolute",
+      "fix": "Package the target and recreate the link relative to its containing directory.",
+      "path": "dist/node_modules/.bin/semver",
+      "suggestion": null
+    }
+  ],
+  "input": "tar.gz",
+  "issues": 4,
+  "links": 4,
+  "omitted": 0,
+  "required": 0,
+  "schema": 1,
+  "source_links": 0,
+  "status": "issues"
+}

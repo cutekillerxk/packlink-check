@@ -7,11 +7,11 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#f7f8fa">
   <title>Packlink Check · Deployment link report</title>
-  <meta name="description" content="Group broken deployment paths by where resolution stops. Try four package examples or inspect a packlink-check JSON report locally.">
+  <meta name="description" content="Check deployment links locally. Compare two real pnpm release reports, try four small examples, or inspect your own packlink-check JSON.">
   <link rel="canonical" href="https://cutekillerxk.github.io/packlink-check/">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23234ccb' rx='10'/%3E%3Cpath d='M20 6 33 13v14L20 34 7 27V13zM7 13l13 7 13-7M20 20v14' fill='none' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E">
   <meta property="og:title" content="Five broken deployment paths. Two places to look.">
-  <meta property="og:description" content="Follow a chain of package symlinks to the missing directory. Try four examples or open your Packlink report offline.">
+  <meta property="og:description" content="Trace missing dependencies, inspect a pnpm release regression or open your own Packlink report offline.">
   <meta property="og:image" content="https://raw.githubusercontent.com/cutekillerxk/packlink-check/main/docs/viewer.png">
   <style>@@STYLE@@</style>
 </head>
@@ -39,9 +39,26 @@
       <button data-case="outside" data-zh="指向外部">Outside root</button>
       <button data-case="omitted" data-zh="遗漏链接">Dropped link</button>
       <button data-case="portable" data-zh="已修复">Fixed package</button>
+      <button data-case="pnpm" data-zh="pnpm 发行包">pnpm releases</button>
       <button data-case="local" hidden data-zh="本地报告">Local report</button>
     </div>
     <div id="error" role="alert" hidden></div>
+    <section id="replay" class="panel" hidden aria-labelledby="release-title">
+      <div class="replay-head">
+        <h2 id="release-title" data-zh="pnpm · Linux x64 发行包">pnpm · Linux x64 tarballs</h2>
+        <a href="https://github.com/cutekillerxk/packlink-check/blob/main/docs/releases.md" data-zh="核对原始文件 ↗">Verify the archives ↗</a>
+      </div>
+      <div id="releases" role="group" aria-labelledby="release-title">
+        <button data-snapshot="pnpm"><strong>v11.0.1</strong><span data-zh="4 个绝对路径">4 absolute targets</span></button>
+        <button data-snapshot="pnpm-fixed"><strong>v11.1.0</strong><span data-zh="4 个相对路径">4 relative targets</span></button>
+      </div>
+      <p id="release-note"></p>
+      <details id="fixed-links" hidden>
+        <summary data-zh="核对 4 条链接的相对目标">Inspect the four relative targets</summary>
+        <p><code>dist/node_modules/.bin/</code></p>
+        <dl id="targets"></dl>
+      </details>
+    </section>
     <section id="summary" aria-live="polite"></section>
     <p id="notice" hidden></p>
     <div class="panes" id="panes">

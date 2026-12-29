@@ -31,6 +31,23 @@ nav button { border:none; padding:8px }
 #examples span { margin-right:6px }
 #examples button { padding:6px 12px }
 #examples [aria-pressed=true] { color:#143ca7; background:var(--soft); border-color:#94aff7; font-weight:600 }
+#replay { padding:18px 20px; margin-bottom:15px; font-size:14px }
+.replay-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px }
+#releases { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0 12px }
+#releases button { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:3px 12px; padding:12px 14px; font-variant-numeric:tabular-nums }
+#releases strong { font-size:17px }
+#releases [aria-pressed=true] { color:#163b9b; background:var(--soft); border-color:#829ee8; box-shadow:inset 0 0 0 1px #829ee8 }
+#fixed-links { margin-top:12px; overflow-wrap:anywhere }
+#fixed-links summary { color:var(--blue); font-weight:600; cursor:pointer }
+#fixed-links p { margin-top:12px }
+#targets { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:6px 22px; margin:6px 0 0; font:14px/1.5 var(--mono) }
+#targets dd { margin:0; color:#225a43 }
+@media(max-width:540px) {
+  #replay { padding:14px }
+  #releases button { text-align:left; padding:9px; font-size:13px }
+  #targets { grid-template-columns:minmax(0,1fr); gap:0 }
+  #targets dt { margin-top:6px; font-weight:650 }
+}
 #summary, .panel { background:white; border:1px solid var(--line); border-radius:13px; min-width:0 }
 #summary { padding:19px 22px; justify-content:space-between; gap:20px }
 #summary .result { gap:15px; min-width:0 }

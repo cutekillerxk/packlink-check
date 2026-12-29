@@ -43,3 +43,21 @@ class ViewerTests(unittest.TestCase):
         self.assertNotIn(folder, html)
         payload = json.loads(html.split("<script>const DATA=", 1)[1].split(";\n", 1)[0])
         self.assertEqual(payload["reports"]["shared"]["issues"], 5)
+
+    def test_pnpm_public_reports_hide_absolute_targets_and_retain_the_same_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            page = build(Path(folder)).read_text(encoding="utf-8")
+        payload = json.loads(page.split("<script>const DATA=", 1)[1].split(";\n", 1)[0])
+        before, after = (payload["reports"][key] for key in ("pnpm", "pnpm-fixed"))
+        self.assertEqual(before["by_code"], {"absolute": 4})
+        self.assertEqual(after["status"], "ok")
+        self.assertEqual((before["entries"], after["entries"]), (778, 546))
+        self.assertEqual((before["checked"], after["checked"]), (4, 4))
+        prefix = "dist/node_modules/.bin/"
+        self.assertEqual(
+            {f["path"] for f in before["findings"]},
+            {prefix + name for name in payload["targets"]},
+        )
+        for finding in before["findings"]:
+            self.assertEqual(finding["chain"][-1]["target"], "<absolute>")
+        self.assertTrue(all(t.startswith("../") for t in payload["targets"].values()))

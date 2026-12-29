@@ -134,6 +134,21 @@ try {
   assert.equal(await page.innerText('#group-type'), 'missing');
   await page.click('[data-case="portable"]');
   assert.equal(await page.isVisible('#panes'), false);
+  await page.click('[data-case="pnpm"]');
+  assert.ok(await page.isVisible('#replay'));
+  assert.match(await page.innerText('#summary'), /778/);
+  assert.equal(await page.innerText('#group-type'), 'absolute');
+  assert.match(await page.innerText('#detail'), /<absolute>/);
+  await page.click('[data-snapshot="pnpm-fixed"]');
+  assert.equal(await page.isVisible('#panes'), false);
+  assert.match(await page.innerText('#summary'), /546/);
+  await page.click('#fixed-links summary');
+  assert.equal(await page.locator('#targets dd').count(), 4);
+  assert.match(await page.innerText('#targets'), /node-gyp\.js/);
+  await page.click('[data-snapshot="pnpm"]');
+  assert.ok(await page.isVisible('#panes'));
+  await page.click('[data-case="portable"]');
+  assert.equal(await page.isVisible('#replay'), false);
 
   const report = {
     schema: 1, status: 'issues', input: 'zip', entries: 91, links: 90,

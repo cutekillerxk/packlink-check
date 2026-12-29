@@ -1,0 +1,6 @@
+{
+  "node-gyp": "../node-gyp/bin/node-gyp.js",
+  "node-which": "../which/bin/which.js",
+  "nopt": "../nopt/bin/nopt.js",
+  "semver": "../semver/bin/semver.js"
+}

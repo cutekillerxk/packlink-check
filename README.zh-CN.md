@@ -1,8 +1,10 @@
 # packlink-check
 
-[打开四个示例报告](https://cutekillerxk.github.io/packlink-check/?lang=zh) · [English](README.md) · [下载](https://github.com/cutekillerxk/packlink-check/releases/latest) · [pnpm 复现实验](docs/pnpm.md) · [命令与 JSON 字段](docs/reference.md)
+[查看示例报告](https://cutekillerxk.github.io/packlink-check/?lang=zh) · [English](README.md) · [下载](https://github.com/cutekillerxk/packlink-check/releases/latest) · [pnpm 复现实验](docs/pnpm.md) · [命令与 JSON 字段](docs/reference.md)
 
 **构建机上能跑，拷到容器里就找不到模块？** 在上传、打包或执行 Docker `COPY` 前，检查部署目录、TAR 或 ZIP 内的符号链接搬走后是否仍然有效。
+
+[对照两份真实的 pnpm 发行包](https://cutekillerxk.github.io/packlink-check/?lang=zh&case=pnpm)。在 Linux x64 的 v11.0.1 压缩包里，4 条链接都指回构建机。切换到 v11.1.0，同样的 4 个名字都能找到包内目标。[复现方法](docs/releases.md#中文复现说明)无需安装或运行 pnpm。
 
 ```text
 checkout/
@@ -40,7 +42,7 @@ python packlink-check.pyz deploy --require server.js
 
 ```yaml
 - name: 检查即将交付的目录
-  uses: cutekillerxk/packlink-check@v0.2.1
+  uses: cutekillerxk/packlink-check@v0.2.2
   with:
     artifact: .next/standalone
     require: |

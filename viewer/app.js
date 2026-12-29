@@ -11,6 +11,7 @@ const params = new URLSearchParams(location.search);
 let zh = params.has('lang') ? params.get('lang') === 'zh' : navigator.language.startsWith('zh');
 const t = (en, cn) => zh ? cn : en;
 const examples = all('[data-case]');
+const snapshots = all('[data-snapshot]');
 const translations = all('[data-zh]').map(e => [e, e.textContent]);
 let name = Object.hasOwn(DATA.reports, params.get('case')) ? params.get('case') : 'shared';
 let selected, local, report, groups, pageSize, filtered, generation = 0;
@@ -67,7 +68,20 @@ function stats() {
   const failed = report.status === 'error';
   const none = !failed && !report.checked;
   const ok = report.status === 'ok' && !none;
-  const source = name === 'local' ? t('Local report', '本地报告') : t('Example', '示例');
+  const source = name === 'local' ? t('Local report', '本地报告')
+    : name === 'pnpm' ? 'pnpm v11.0.1' : name === 'pnpm-fixed' ? 'pnpm v11.1.0'
+    : t('Example', '示例');
+  const replay = name === 'pnpm' || name === 'pnpm-fixed';
+  el('replay').hidden = !replay;
+  if (replay) {
+    for (const b of snapshots) b.setAttribute('aria-pressed', String(name === b.dataset.snapshot));
+    el('fixed-links').hidden = name !== 'pnpm-fixed';
+    el('release-note').textContent = name === 'pnpm'
+      ? t('In this recorded scan, four links pointed back to the build machine. The CLI hides absolute targets. Select v11.1.0 to see what changed.',
+          '这份实测报告里的 4 条链接指向构建机。命令行会隐藏绝对路径。选择 v11.1.0 查看修复结果。')
+      : t('The same four names now point to files inside the archive. Both reports come from public release files. No pnpm code ran during the check.',
+          '4 条链接名保持不变，目标都能在包内找到。两份报告均来自公开发行包，检查过程没有运行 pnpm。');
+  }
   const headline = failed ? t('Scan incomplete', '扫描未完成')
     : none ? t('No paths checked', '未检查任何路径')
     : ok ? t('All checked paths resolved', '所有待查路径均可解析')
@@ -173,7 +187,7 @@ function filter() {
 function display() {
   for (const button of examples) {
     button.hidden = button.dataset.case === 'local' && !local;
-    button.setAttribute('aria-pressed', String(name === button.dataset.case));
+    button.setAttribute('aria-pressed', String((name === 'pnpm-fixed' ? 'pnpm' : name) === button.dataset.case));
   }
   report = name === 'local' ? local : DATA.reports[name];
   groups = makeGroups(report);
@@ -243,6 +257,10 @@ el('language').onclick = () => {
   }
 };
 for (const button of examples) button.onclick = () => { generation++; name = button.dataset.case; display(); };
+for (const button of snapshots) button.onclick = () => { generation++; name = button.dataset.snapshot; display(); };
+for (const [path, target] of Object.entries(DATA.targets)) {
+  el('targets').append(tag('dt', path), tag('dd', target));
+}
 el('filter').oninput = filter;
 el('more').onclick = () => { pageSize += 50; list(); };
 el('choose').onclick = () => el('file').click();

@@ -17,8 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def samples(folder: Path) -> dict:
-    """Small generated tarballs go through exactly the same CLI as a user scan."""
-    reports = {}
+    """Build fixtures locally and include two verified public release reports."""
+    reports = {
+        "pnpm": json.loads((ROOT / "viewer/pnpm-11.0.1.json").read_bytes()),
+        "pnpm-fixed": json.loads((ROOT / "viewer/pnpm-11.1.0.json").read_bytes()),
+    }
 
     def example(name: str, path: Path, *options: str, expected: int = 1) -> None:
         status, report = check(parser().parse_args([str(path), "--require", "server.js", *options]))
@@ -57,7 +60,12 @@ def build(destination: Path) -> Path:
         return (ROOT / "viewer" / name).read_text(encoding="utf-8")
 
     with tempfile.TemporaryDirectory() as cache:
-        payload = {"reports": samples(Path(cache)), "fixes": FIX, "version": __version__}
+        payload = {
+            "reports": samples(Path(cache)),
+            "targets": json.loads(load("pnpm-targets.json")),
+            "fixes": FIX,
+            "version": __version__,
+        }
     data = json.dumps(payload, sort_keys=True, separators=(",", ":")).replace("<", "\\u003c")
     script = "const DATA=" + data + ";\n" + load("app.js")
     style = load("style.css")

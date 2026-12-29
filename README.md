@@ -1,8 +1,10 @@
 # packlink-check
 
-[Try four example reports](https://cutekillerxk.github.io/packlink-check/) · [简体中文](README.zh-CN.md) · [Download](https://github.com/cutekillerxk/packlink-check/releases/latest) · [Reproduce the pnpm test](docs/pnpm.md) · [CLI and JSON reference](docs/reference.md)
+[Explore the viewer](https://cutekillerxk.github.io/packlink-check/) · [简体中文](README.zh-CN.md) · [Download](https://github.com/cutekillerxk/packlink-check/releases/latest) · [Reproduce the pnpm test](docs/pnpm.md) · [CLI and JSON reference](docs/reference.md)
 
 **Will this package still work when the checkout disappears?** Check a deployment directory, tarball or ZIP for broken links before the Docker copy, artifact upload or release.
+
+[Compare two actual pnpm releases](https://cutekillerxk.github.io/packlink-check/?case=pnpm). In the Linux x64 v11.0.1 tarball, four links pointed back to the build machine. In v11.1.0 the same four names resolve inside the archive. [Replay the check](docs/releases.md) without installing or running pnpm.
 
 ```text
 checkout/
@@ -40,7 +42,7 @@ After building your app, run this step on a runner with Bash and Python 3.10+ av
 
 ```yaml
 - name: Check the exact directory we ship
-  uses: cutekillerxk/packlink-check@v0.2.1
+  uses: cutekillerxk/packlink-check@v0.2.2
   with:
     artifact: .next/standalone
     require: |
