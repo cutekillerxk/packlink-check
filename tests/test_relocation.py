@@ -33,22 +33,42 @@ class RelocationTests(unittest.TestCase):
         alias = self.stage / name
         alias.parent.mkdir(parents=True, exist_ok=True)
         try:
-            alias.symlink_to(target, target_is_directory=True)
+            # The target is stored verbatim in an NTFS reparse point. A POSIX
+            # string containing "/" can be created but fails on actual access.
+            alias.symlink_to(Path(target), target_is_directory=True)
         except (NotImplementedError, OSError) as exc:
             self.skipTest(f"native symlinks unavailable: {exc}")
 
     def archive(self):
+        def portable_target(member):
+            # Unlike an on-disk Windows link, the tar fixture targets POSIX.
+            if member.issym():
+                member.linkname = Path(member.linkname).as_posix()
+            return member
+
         path = self.workspace / "deploy.tgz"
         with tarfile.open(path, "w:gz", dereference=False) as tar:
-            tar.add(self.stage, arcname=".")
+            tar.add(self.stage, arcname=".", filter=portable_target)
         return path
+
+    def relocate(self):
+        if os.name != "nt":
+            shutil.copytree(self.stage, self.isolated, symlinks=True)
+            return
+        # Preserve the Windows directory-link flag, even when the destination
+        # is dangling. copytree can re-create a dangling link as a file link.
+        alias = Path("node_modules/@demo/lib")
+        target = os.readlink(self.stage / alias)
+        shutil.copytree(self.stage, self.isolated, ignore=shutil.ignore_patterns("node_modules"))
+        (self.isolated / alias).parent.mkdir(parents=True)
+        (self.isolated / alias).symlink_to(target, target_is_directory=True)
 
     def test_valid_here_broken_after_copy(self):
         self.make_link("node_modules/@demo/lib", "../../../packages/lib")
         entry = Path("node_modules/@demo/lib/index.js")
         # The checkout really resolves, so a host-side exists() check passes.
         self.assertEqual((self.stage / entry).read_text(), (self.package / "index.js").read_text())
-        shutil.copytree(self.stage, self.isolated, symlinks=True)
+        self.relocate()
         self.assertFalse((self.isolated / entry).exists())
         for artifact in (self.stage, self.archive(), self.isolated):
             with self.subTest(artifact=artifact):
@@ -61,7 +81,7 @@ class RelocationTests(unittest.TestCase):
         shutil.copytree(self.package, self.stage / "vendor/lib")
         self.make_link("node_modules/@demo/lib", "../../vendor/lib")
         entry = Path("node_modules/@demo/lib/index.js")
-        shutil.copytree(self.stage, self.isolated, symlinks=True)
+        self.relocate()
         self.assertEqual(
             (self.isolated / entry).read_text(), (self.package / "index.js").read_text()
         )
