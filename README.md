@@ -2,7 +2,7 @@
 
 [Explore the viewer](https://cutekillerxk.github.io/packlink-check/) · [简体中文](README.zh-CN.md) · [Download](https://github.com/cutekillerxk/packlink-check/releases/latest) · [Reproduce the pnpm test](docs/pnpm.md) · [CLI and JSON reference](docs/reference.md)
 
-**Will this package still work when the checkout disappears?** Check a deployment directory, tarball or ZIP for broken links before the Docker copy, artifact upload or release.
+**Does Node start locally but fail with `MODULE_NOT_FOUND` after Docker `COPY`?** A workspace link can point outside the folder you ship. Check deployment directories, tarballs and ZIPs for broken links before release. [Reproduce a missing dependency with pnpm](docs/pnpm.md#run-the-experiment).
 
 [Compare two actual pnpm releases](https://cutekillerxk.github.io/packlink-check/?case=pnpm). In the Linux x64 v11.0.1 tarball, four links pointed back to the build machine. In v11.1.0 the same four names resolve inside the archive. [Replay the check](docs/releases.md) without installing or running pnpm.
 
