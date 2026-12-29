@@ -40,7 +40,7 @@ After building your app, run this step on a runner with Bash and Python 3.10+ av
 
 ```yaml
 - name: Check the exact directory we ship
-  uses: cutekillerxk/packlink-check@v0.2.0
+  uses: cutekillerxk/packlink-check@v0.2.1
   with:
     artifact: .next/standalone
     require: |

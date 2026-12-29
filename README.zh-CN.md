@@ -40,7 +40,7 @@ python packlink-check.pyz deploy --require server.js
 
 ```yaml
 - name: 检查即将交付的目录
-  uses: cutekillerxk/packlink-check@v0.2.0
+  uses: cutekillerxk/packlink-check@v0.2.1
   with:
     artifact: .next/standalone
     require: |

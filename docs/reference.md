@@ -115,7 +115,7 @@ Place the check after producing the artifact. The runner needs Bash and Python 3
 ```yaml
 - name: Check archived deployment
   id: deployment
-  uses: cutekillerxk/packlink-check@v0.2.0
+  uses: cutekillerxk/packlink-check@v0.2.1
   with:
     artifact: release.tgz
     root: app

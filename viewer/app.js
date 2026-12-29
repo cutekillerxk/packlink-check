@@ -195,17 +195,33 @@ function error(message) {
   el('error').textContent = message;
   el('error').hidden = false;
 }
+async function readReport(file, ticket) {
+  // Windows WebKit can transiently lose a selected file with whole-second mtime.
+  // Retry only the original File, never another selection or a failed JSON decode.
+  const deadline = performance.now() + 500;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await file.arrayBuffer();
+    } catch (err) {
+      if (ticket !== generation || err?.name !== 'NotFoundError' || file.lastModified % 1000 !== 0
+        || attempt >= 16 || performance.now() + 5 >= deadline) throw err;
+      await new Promise(resolve => setTimeout(resolve, 5));
+      if (ticket !== generation || performance.now() >= deadline) throw err;
+    }
+  }
+}
 async function openReport(file) {
   if (!file) return;
   const ticket = ++generation;
   if (file.size > 8 * 1024 * 1024) return error(t('Report exceeds 8 MiB. Reduce --limit.', '报告超过 8 MiB，请调小 --limit。'));
   try {
+    const buffer = await readReport(file, ticket);
+    if (ticket !== generation) return;
     // Windows PowerShell can redirect text to a BOM-prefixed UTF-16 file.
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const bytes = new Uint8Array(buffer);
     const encoding = bytes[0] === 255 && bytes[1] === 254 ? 'utf-16le'
       : bytes[0] === 254 && bytes[1] === 255 ? 'utf-16be' : 'utf-8';
     const data = JSON.parse(new TextDecoder(encoding, { fatal: true }).decode(bytes));
-    if (ticket !== generation) return;
     if (!valid(data)) throw new Error();
     local = data;
     name = 'local';
