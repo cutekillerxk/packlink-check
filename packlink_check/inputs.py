@@ -152,6 +152,25 @@ class _TarSource:
 
 
 class _StrictInfo(tarfile.TarInfo):
+    def _proc_member(self, archive: tarfile.TarFile) -> tarfile.TarInfo:
+        # Newer tarfile versions chunk long reads. Enforce the declared size
+        # before the parser assembles an extended header on any Python version.
+        if (
+            self.type
+            in (
+                tarfile.GNUTYPE_LONGNAME,
+                tarfile.GNUTYPE_LONGLINK,
+                tarfile.XHDTYPE,
+                tarfile.XGLTYPE,
+                tarfile.SOLARIS_XHDTYPE,
+            )
+            and not 0 <= self.size <= MAX_TAR_READ
+        ):
+            raise InputError("tar metadata read exceeds 1 MiB or has negative size")
+        if self.type == tarfile.GNUTYPE_SPARSE:
+            raise InputError("sparse tar entries are unsupported")
+        return super()._proc_member(archive)
+
     @classmethod
     def fromtarfile(cls, archive: tarfile.TarFile) -> tarfile.TarInfo:
         # tarfile can treat a malformed second header as end of archive.

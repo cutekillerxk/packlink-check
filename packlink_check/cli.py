@@ -24,7 +24,7 @@ FIX = {
     "cycle": "Break the loop by pointing one link at a real file or directory.",
     "missing": "Include the missing path during packaging or correct the path that references it.",
     "case-mismatch": "Match the exact capitalization used by the packaged entry.",
-    "not-directory": "Use a directory for the intermediate path or correct the link.",
+    "not-directory": "Use a directory here or correct the path and its trailing slash.",
     "hop-limit": "Shorten this chain to at most 40 link expansions.",
     "path-limit": "Shorten the expanded target path or reduce directory nesting.",
 }
@@ -54,7 +54,7 @@ def parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="PATH",
-        help="also resolve this file or directory inside the deployed root (repeatable)",
+        help="require a path inside the deployed root, ending in / for a directory (repeatable)",
     )
     result.add_argument(
         "--expect-links-from",
@@ -91,6 +91,7 @@ def parser() -> argparse.ArgumentParser:
 def inspect_artifact(args: argparse.Namespace) -> dict[str, Any]:
     limits = Limits(entries=args.max_entries, tar_mib=args.max_tar_mib)
     required = {relative_name(value) for value in args.require}
+    directories = {relative_name(value) for value in args.require if value.endswith(("/", "/."))}
     expected: set[str] = set()
     if args.expect_links_from is not None:
         expected = set(scan(args.expect_links_from, limits).tree.links())
@@ -102,7 +103,7 @@ def inspect_artifact(args: argparse.Namespace) -> dict[str, Any]:
     failures: Counter[str] = Counter()
     findings: list[dict[str, Any]] = []
     for name in paths:
-        issue = resolve(tree, name)
+        issue = resolve(tree, name, directory=name in directories)
         if issue is None:
             continue
         failures[issue.code] += 1
@@ -156,8 +157,7 @@ def render(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = parser().parse_args(argv)
+def check(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     try:
         report = inspect_artifact(args)
     except (
@@ -172,10 +172,22 @@ def main(argv: list[str] | None = None) -> int:
         zlib.error,
     ) as exc:
         error = str(exc) or type(exc).__name__
-        if args.json:
-            print(json.dumps({"schema": 1, "status": "error", "error": error}))
-        else:
-            print(f"packlink-check: {error!r}", file=sys.stderr)
-        return 2
-    print(json.dumps(report, indent=2) if args.json else render(report))
-    return 1 if report["issues"] else 0
+        return 2, {"schema": 1, "status": "error", "error": error}
+    return (1 if report["issues"] else 0), report
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    status, report = check(args)
+    if args.json:
+        print(json.dumps(report, indent=2))
+    elif status == 2:
+        print(f"packlink-check: {report['error']!r}", file=sys.stderr)
+    else:
+        text = render(report)
+        try:
+            print(text)
+        except UnicodeEncodeError:
+            # Windows pipes can use a legacy code page that cannot encode an entry.
+            print(text.encode("ascii", "backslashreplace").decode("ascii"))
+    return status

@@ -8,6 +8,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from packlink_check.inputs import Limits, scan
+from packlink_check.model import resolve
+
 from .helpers import report
 
 
@@ -90,3 +93,43 @@ class RelocationTests(unittest.TestCase):
         self.assertEqual(data["by_code"], {"absolute": 1})
         self.assertEqual(data["entries"], 2)
         self.assertNotIn(str(self.package), str(data))
+
+    @unittest.skipUnless(os.name == "posix", "uses POSIX stat semantics")
+    def test_resolver_agrees_with_native_stat_inside_the_root(self):
+        for directory in ("a", "b"):
+            (self.stage / directory).mkdir()
+            (self.stage / directory / "item").touch()
+        self.make_link("a/tob", "../b")
+        self.make_link("b/toa", "../a")
+        self.make_link("here", ".")
+        self.make_link("a/partial", "../absent/../a")
+        self.make_link("loop-a", "loop-b")
+        self.make_link("loop-b", "loop-a")
+        tree = scan(self.stage, Limits()).tree
+        prefixes = (
+            "here",
+            "a",
+            "b",
+            "a/tob",
+            "b/toa",
+            "here/a/tob",
+            "a/tob/toa",
+            "a/item",
+            "b/item",
+            "a/partial",
+            "loop-a",
+            "absent",
+        )
+        suffixes = ("", "/", "/item", "/here/item", "/toa/item", "/tob", "/x", "/x/../item", "/.")
+        for prefix in prefixes:
+            for suffix in suffixes:
+                name = prefix + suffix
+                # Preserve the trailing slash and '/.' for the kernel.
+                try:
+                    os.stat(os.path.join(self.stage, name))
+                except OSError:
+                    native = False
+                else:
+                    native = True
+                with self.subTest(name=name):
+                    self.assertEqual(resolve(tree, name) is None, native)

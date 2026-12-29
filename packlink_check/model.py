@@ -194,6 +194,6 @@ class _Walk:
         return node
 
 
-def resolve(tree: Tree, name: str) -> Finding | None:
-    result = _Walk(tree, name).walk(name)
+def resolve(tree: Tree, name: str, *, directory: bool = False) -> Finding | None:
+    result = _Walk(tree, name).walk(name + "/" if directory else name)
     return result if isinstance(result, Finding) else None

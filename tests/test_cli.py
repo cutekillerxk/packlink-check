@@ -71,6 +71,32 @@ class CommandTests(unittest.TestCase):
         self.assertEqual((status, errors), (0, ""))
         self.assertIn("No links or required paths", output)
 
+    def test_require_directory_keeps_trailing_component(self):
+        (self.root / "file").touch()
+        (self.root / "folder").mkdir()
+        for target in (self.root, self.final, self.source):
+            if target != self.root:
+                create = zip_fixture if target == self.final else tar_fixture
+                create(
+                    target,
+                    [
+                        ("file", b"hello"),
+                        ("folder/", None),
+                        ("to-file", "file"),
+                        ("to-folder", "folder"),
+                    ],
+                )
+            for suffix in ("/", "/.", "/./", "//."):
+                with self.subTest(target=target, suffix=suffix):
+                    status, data = report(target, "--require", "file" + suffix, "--require", "file")
+                    self.assertEqual(status, 1, data)
+                    self.assertEqual(data["by_code"], {"not-directory": 1})
+                    self.assertEqual(data["required"], 1)
+                    self.assertEqual(report(target, "--require", "folder" + suffix)[0], 0)
+                    if target != self.root:
+                        self.assertEqual(report(target, "--require", "to-file" + suffix)[0], 1)
+                        self.assertEqual(report(target, "--require", "to-folder" + suffix)[0], 0)
+
     def test_bad_scope_or_requirement_fails_as_input(self):
         for flag, value in [("--root", "absent"), ("--require", "../outside")]:
             with self.subTest(flag=flag):
