@@ -58,8 +58,66 @@ python -m packlink_check lab-output/stdlib.zip --expect-links-from lab-output/de
 
 On Python 3.12 under WSL, the first check passes. The archive entry `node_modules/@packlink-lab/lib/` is a directory with no children. The original path still resolves, but an isolated Node process cannot load the package. The second check reports `missing` and exits 1. The checker cannot infer which file a runtime will load. Name that file explicitly or add a startup test.
 
+## Find the CommonJS entry and check the unpacked app
+
+Which file should you pass to `--require`? Ask Node in the trusted staging directory before packaging. By default, [`require.resolve`](https://nodejs.org/api/modules.html#requireresolverequest-options) follows the link into pnpm's internal `.pnpm` tree. That file can survive even if the path used by `require('@packlink-lab/lib')` breaks. Use [`--preserve-symlinks`](https://nodejs.org/api/cli.html#--preserve-symlinks) just for this lookup.
+
+Run this POSIX shell block from the checkout with the **untouched `lab-output` you generated above**. Only extract and run your own fixture. The block uses the original `deployed.zip` and refuses an existing `lab-output/unpacked` directory. The last command intentionally fails.
+
+```sh
+(
+  set -eu
+  unset CDPATH NODE_OPTIONS NODE_PATH
+  stage=lab-output/deployed
+  archive=lab-output/deployed.zip
+  out=lab-output/unpacked
+  for item in lab-output "$stage" "$archive"; do
+    test ! -L "$item" || exit 2
+  done
+  entry=$(cd "$stage" && node --preserve-symlinks -e '
+    const {relative, sep} = require("node:path")
+    const file = require.resolve("@packlink-lab/lib")
+    const target = require("node:fs").realpathSync(file)
+    if (![file, target].every(p => p.startsWith(process.cwd() + sep)))
+      throw Error("Dependency outside staging")
+    console.log(relative(process.cwd(), file))
+  ') || exit 2
+  printf 'Public entry %s\n' "$entry"
+  python -m packlink_check "$archive" --root app --require server.js --require "$entry"
+  mkdir "$out" || exit 2
+  python -m zipfile -e "$archive" "$out"
+  python -m packlink_check "$out/app" --expect-links-from "$stage" --require server.js
+  result=0
+  python -m packlink_check "$out/app" --expect-links-from "$stage" --require server.js --require "$entry" || result=$?
+  test "$result" -eq 1
+  cd "$out/app"
+  node server.js
+)
+```
+
+On Ubuntu via WSL with Python 3.12 and Node 22.22.1, the public entry is `node_modules/@packlink-lab/lib/index.js`.
+
+| Step | Observed result |
+| --- | --- |
+| Check the ZIP with the public entry | Exit 0. The ZIP records a directory symlink. |
+| Check the unpacked app with the original link names and `server.js` | Exit 0. Python's `zipfile` wrote a regular file at the link path. |
+| Also require the public entry in the unpacked app | Exit 1, `not-directory` at `node_modules/@packlink-lab/lib`. |
+| Start the unpacked app | Node tries to parse the link target as JavaScript and reports `SyntaxError`. |
+
+For a real deployment, check the tree produced by your actual extractor. Use `--expect-links-from` when every original link name should survive. A packager can deliberately flatten dependencies and omit internal pnpm paths. In that case, require the public entries you ship. If resolution depends on package metadata, also require its `package.json`. ESM may select a different export, and the entry itself may have missing dependencies. Run the app with its normal runtime flags.
+
 ## 中文复现指南
 
 请在支持原生符号链接的 Linux、macOS 或 WSL 环境下使用 Python 3.10+、Node、pnpm 10.33.2 和 `tar`。在仓库根目录运行 `python examples/pnpm_lab.py`。只使用本地工作区依赖，离线安装，并关闭安装脚本。加上 `--out lab-output` 可以保留实验目录，供上述命令检查。
 
 脚本对三个目录逐一运行 Node，检查原始目录、TAR 和 ZIP。随后仅把实验生成的 TAR 解包到全新目录，再次启动 Node。直接打包的应用目录丢失了同级依赖，启动时报 `MODULE_NOT_FOUND`。开启工作区依赖提升的旧版部署产物含有指向源码目录的额外链接，示例应用启动时恰好没有使用它。关闭该设置后，实验中的两个链接都留在包内。更改依赖提升策略可能影响其他项目，请结合自己的 pnpm 版本和依赖关系验证。
+
+### 找到 CommonJS 入口并检查解压结果
+
+不知道 `--require` 该填什么文件时，在可信的待打包目录里让 Node 解析包名。默认的 `require.resolve` 会跟随链接进入 `.pnpm`，即使应用访问的包路径已经损坏，内部文件也可能还在。只在查询时加 `--preserve-symlinks`，就能得到应用使用的相对入口路径。
+
+在仓库根目录运行[上面的完整命令](#find-the-commonjs-entry-and-check-the-unpacked-app)。请只解压和运行自己刚刚生成、未经改动的 `lab-output/deployed.zip`。命令会拒绝指向待打包目录外的入口或链接目标，已有 `lab-output/unpacked` 时也会停止。
+
+本例解析出的入口是 `node_modules/@packlink-lab/lib/index.js`。ZIP 中的目录链接可用，但 Python 3.12 的 `zipfile` 把链接解成了同名普通文件。检查原有链接路径和 `server.js` 仍会通过。再要求包内入口时，检查器在 `node_modules/@packlink-lab/lib` 报 `not-directory` 并退出 1。最后启动 Node 会看到预期的 `SyntaxError`。
+
+实际部署时，请检查交付工具解出的目录。若打包工具会有意移除 `.pnpm` 内部路径，可单独用 `--require` 检查公开入口。需要保留源目录所有链接名时，再加 `--expect-links-from`。依赖包元数据时也要检查 `package.json`。ESM 可能选择不同的导出，入口存在也不能保证下游依赖完整，仍需按正常参数启动验证。

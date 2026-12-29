@@ -67,7 +67,7 @@ Action 无需 API 令牌或仓库写权限。检测到问题或无法完成检�
 
 ### 两种容易漏掉的打包问题
 
-**目录链接可能变成同名空目录。** 用 Python 的 `shutil.make_archive` 生成 ZIP 时，可能留下 `node_modules/@demo/lib/` 这个目录名，却没有通过链接访问到的文件。`--expect-links-from` 只检查路径是否可达，因此仍会通过。除了服务入口，还要用 `--require` 指定依赖包内的关键文件。[用 pnpm 复现这个问题](docs/pnpm.md#empty-package-in-a-zip)。
+**目录链接可能变成同名空目录。** 用 Python 的 `shutil.make_archive` 生成 ZIP 时，可能留下 `node_modules/@demo/lib/` 这个目录名，却没有通过链接访问到的文件。`--expect-links-from` 只检查路径是否可达，因此仍会通过。除了服务入口，还要用 `--require` 指定依赖包内的关键文件。可以[用 pnpm 复现空目录问题](docs/pnpm.md#empty-package-in-a-zip)，也可以[让 Node 找到包入口并检查解压结果](docs/pnpm.md#找到-commonjs-入口并检查解压结果)。
 
 **完整解包后选择目录和只解压该目录，结果可能不同。** 默认的 `--root app` 假设先完整解包。如果只提取 `app/`，请加上 `--extract-root-only`，或在 Action 中设置 `extract-root-only: 'true'`。若 TAR 内的硬链接需要先解压 `cache/` 下的文件，此时会报告 `hardlink-outside` 并返回退出码 1。该选项不改变普通目录和 ZIP 的检查结果。
 

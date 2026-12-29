@@ -75,7 +75,7 @@ Exit **0** means all checked paths resolved, **1** means a path failed and **2**
 
 ### Two packaging traps
 
-**A directory link can turn into an empty folder.** Python's `shutil.make_archive` can preserve the name `node_modules/@demo/lib/` in a ZIP while dropping the files reached through the link. `--expect-links-from` checks names, so that path still passes. Require a known file *inside* the package as well as the server entry point. [Reproduce this with pnpm](docs/pnpm.md#empty-package-in-a-zip).
+**A directory link can turn into an empty folder.** Python's `shutil.make_archive` can preserve the name `node_modules/@demo/lib/` in a ZIP while dropping the files reached through the link. `--expect-links-from` checks names, so that path still passes. Require a known file *inside* the package as well as the server entry point. [Reproduce the empty folder](docs/pnpm.md#empty-package-in-a-zip) or [ask Node for the entry and check the unpacked app](docs/pnpm.md#find-the-commonjs-entry-and-check-the-unpacked-app).
 
 **Selecting a directory after unpacking differs from extracting it alone.** By default `--root app` assumes the complete tar was unpacked first. If your extractor selects only `app/`, add `--extract-root-only` or set `extract-root-only: 'true'` in the action. A tar hard link that needs an earlier `cache/` member then fails with `hardlink-outside` and exit 1. The option has no effect on directories or ZIPs.
 
